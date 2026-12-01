@@ -67,7 +67,7 @@ flowchart TB
         APP --> DS
     end
     subgraph Firebase["☁️ Firebase · asia-southeast1"]
-        AUTH["Firebase Auth<br/>Google, Email + custom claims"]
+        AUTH["Firebase Auth<br/>Email/Password + custom claims"]
         FS[("Cloud Firestore<br/>dữ liệu + realtime")]
         CF["Cloud Functions 2nd gen<br/>TypeScript · Modular Monolith"]
         ST[("Cloud Storage<br/>ảnh món")]
