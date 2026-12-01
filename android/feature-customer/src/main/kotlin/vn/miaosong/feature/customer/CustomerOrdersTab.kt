@@ -398,7 +398,6 @@ fun CustomerOrdersTab(
                     onReorderClick = {
                         viewModel.reorder(order)
                         reorderingOrder = order
-                        onNavigateToCheckout(order)
                     },
                 )
             }
@@ -428,7 +427,7 @@ fun CustomerOrdersTab(
             onDismiss = { reorderingOrder = null },
             onProceed = { updatedMethod ->
                 reorderingOrder = null
-                onOpenOrderDetail(target.copy(payment = target.payment.copy(method = updatedMethod)))
+                onNavigateToCheckout(target.copy(payment = target.payment.copy(method = updatedMethod)))
             },
         )
     }
