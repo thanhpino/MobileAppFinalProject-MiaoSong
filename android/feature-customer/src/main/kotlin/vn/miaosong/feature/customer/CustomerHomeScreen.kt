@@ -502,11 +502,11 @@ private fun Store.toStoreCard(): DemoStoreCard {
         rating = "%.1f".format(ratingAvg),
         reviewCount = "($ratingCount)",
         distance = district,
-        shipNote = if (deliveryProvider.name == "LALAMOVE") "Giao Lalamove" else "Freeship 0Đ",
+        shipNote = if (deliveryProvider.name == "LALAMOVE") "Giao Lalamove" else "Giao nhanh",
         tags = listOf(
             statusTag,
             StoreTag(if (ratingAvg >= 4.8) "Quán quen" else "Gợi ý"),
-            StoreTag(if (slug.contains("rieu")) "Giảm 10%" else "Ưu đãi"),
+            StoreTag("Đặt trực tiếp"),
         ),
         emojiThumb = emoji,
         avatarUrl = avatarUrl,
@@ -763,7 +763,7 @@ private fun MiaoGreetingBanner() {
                 shadowElevation = 1.dp,
             ) {
                 Text(
-                    text = "Freeship 0Đ",
+                    text = "Đặt trực tiếp",
                     color = Color.White,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -862,7 +862,7 @@ private fun SearchAndTrendingSection(
                     )
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
-                        text = "Bún riêu giảm 20%",
+                        text = "Bún riêu Cô Ba",
                         color = if (isRieuActive) Color.White else MiaoColors.BrandOrange,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -914,14 +914,14 @@ private fun QuickCategoryGrid(
     val row1 = listOf(
         CategoryTile("🍜", "Bún & Phở", "15-20p", isTealBadge = false),
         CategoryTile("🍛", "Cơm tấm", "Nóng hổi", isTealBadge = true),
-        CategoryTile("🧋", "Trà sữa", "Mua 1+1", isTealBadge = false),
+        CategoryTile("🧋", "Trà sữa", "Tươi ngon", isTealBadge = false),
         CategoryTile("🥖", "Ăn vặt", "Siêu tốc", isTealBadge = true),
     )
     val row2 = listOf(
         CategoryTile("🍰", "Tráng miệng", null),
         CategoryTile("☕", "Cà phê", null),
-        CategoryTile("⚡", "Giao nhanh", "Lấy ngay", isTealBadge = true),
-        CategoryTile("🏷️", "Deal 50%", "-50%", isTealBadge = false),
+        CategoryTile("⚡", "Giao nhanh", "Lalamove", isTealBadge = true),
+        CategoryTile("⭐", "Nổi bật", "4.8★+", isTealBadge = false),
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1034,7 +1034,7 @@ private fun PromoBannerCard(
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
-                            text = "CAM KẾT ĐÚNG GIỜ",
+                            text = "ĐẶT TRỰC TIẾP TỪ QUÁN",
                             color = Color.White,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
@@ -1042,13 +1042,13 @@ private fun PromoBannerCard(
                     }
                 }
                 Text(
-                    text = "GIAO NHANH 20 PHÚT – TRỄ ĐỀN 50.000Đ",
+                    text = "MIAOSONG D2C — 0% TRUNG GIAN",
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
                 Text(
-                    text = "Đặt trực tiếp từ quán quen, điều phối Lalamove tự động",
+                    text = "Lưu mã giảm giá trực tiếp tại từng quán • Giao Lalamove tự động",
                     color = Color(0xFFFFEDD5),
                     fontSize = 11.sp,
                 )
@@ -1056,18 +1056,15 @@ private fun PromoBannerCard(
             Spacer(modifier = Modifier.width(10.dp))
             Button(
                 onClick = onClaimClick,
-                enabled = !isClaimed,
                 shape = RoundedCornerShape(999.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isClaimed) Color.White.copy(alpha = 0.88f) else Color.White,
-                    contentColor = if (isClaimed) MiaoColors.SecondaryTeal else MiaoColors.BrandOrange,
-                    disabledContainerColor = Color.White.copy(alpha = 0.88f),
-                    disabledContentColor = MiaoColors.SecondaryTeal,
+                    containerColor = Color.White,
+                    contentColor = MiaoColors.BrandOrange,
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 Text(
-                    text = if (isClaimed) "Đã nhận ✓" else "Lấy mã ngay",
+                    text = "Xem quán",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )

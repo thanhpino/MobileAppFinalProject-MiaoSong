@@ -24,6 +24,7 @@ import vn.miaosong.core.model.OptionGroup
 import vn.miaosong.core.model.OptionGroupType
 import vn.miaosong.core.model.Store
 import vn.miaosong.core.model.Voucher
+import vn.miaosong.feature.customer.ClaimedVoucherHolder
 import vn.miaosong.feature.customer.FavoriteStoresHolder
 import java.text.Normalizer
 import java.util.regex.Pattern
@@ -39,7 +40,7 @@ data class StoreDetailUiState(
     val vouchers: List<Voucher> = emptyList(),
     val selectedCategoryPill: String = "bestseller",
     val isFavorited: Boolean = false,
-    val isVoucherClaimed: Boolean = false,
+    val claimedVoucherCode: String? = null,
     val cartItemCount: Int = 0,
     val cartTotalVnd: Long = 0L,
     val cartSummaryPreview: String = "",
@@ -61,7 +62,6 @@ private data class LocalControlState(
     val searchQuery: String = "",
     val isSearchVisible: Boolean = false,
     val isFavorited: Boolean = false,
-    val isVoucherClaimed: Boolean = false,
     val toastMessage: String? = null,
 )
 
@@ -91,10 +91,14 @@ class StoreDetailViewModel @Inject constructor(
             storeContentFlow,
             cartRepository.observeCart(),
             FavoriteStoresHolder.favoriteIds,
+            ClaimedVoucherHolder.claimedCodeByStore,
             _localState,
-        ) { content, cartLines, favIds, local ->
+        ) { content, cartLines, favIds, claimedMap, local ->
             val effectiveCategories = if (content.categories.isNotEmpty()) content.categories else DEFAULT_CATEGORIES
             val effectiveItems = if (content.menuItems.isNotEmpty()) content.menuItems else DEFAULT_ITEMS
+            val activeVouchers = content.vouchers.filter { v ->
+                v.isActive && (v.usageLimit <= 0 || v.usedCount < v.usageLimit)
+            }
 
             // Lọc món theo từ khóa tìm kiếm & danh mục được chọn
             val filtered = effectiveItems.filter { item ->
@@ -134,10 +138,10 @@ class StoreDetailViewModel @Inject constructor(
                 categories = effectiveCategories,
                 menuItems = effectiveItems,
                 filteredMenuItems = filtered,
-                vouchers = content.vouchers,
+                vouchers = activeVouchers,
                 selectedCategoryPill = local.selectedCategoryPill,
                 isFavorited = storeId in favIds,
-                isVoucherClaimed = local.isVoucherClaimed,
+                claimedVoucherCode = claimedMap[storeId],
                 cartItemCount = cartCount,
                 cartTotalVnd = cartTotal,
                 cartSummaryPreview = preview,
@@ -187,11 +191,15 @@ class StoreDetailViewModel @Inject constructor(
         }
     }
 
-    fun claimVoucher(voucherCode: String = "COBA25") {
+    fun claimVoucher(voucherCode: String) {
+        val claimed = ClaimedVoucherHolder.toggle(_storeIdFlow.value, voucherCode)
         _localState.update {
             it.copy(
-                isVoucherClaimed = true,
-                toastMessage = "Đã lưu mã $voucherCode thành công! 🎉",
+                toastMessage = if (claimed) {
+                    "Đã lưu mã $voucherCode — sẽ tự áp khi vào giỏ hàng! 🎉"
+                } else {
+                    "Đã bỏ lưu mã $voucherCode"
+                },
             )
         }
     }

@@ -33,6 +33,7 @@ import vn.miaosong.core.model.PaymentMethod
 import vn.miaosong.core.model.PriceBreakdown
 import vn.miaosong.core.model.Store
 import vn.miaosong.core.model.Voucher
+import vn.miaosong.feature.customer.ClaimedVoucherHolder
 import java.util.UUID
 import javax.inject.Inject
 
@@ -133,8 +134,10 @@ class CartViewModel @Inject constructor(
         _storeFlow,
         _vouchersFlow,
         _userAddressesFlow,
-        _localState,
-    ) { lines, store, vouchers, addresses, local ->
+        combine(_localState, ClaimedVoucherHolder.claimedCodeByStore) { local, claimedMap ->
+            local to claimedMap
+        },
+    ) { lines, store, vouchers, addresses, (local, claimedMap) ->
         val effectiveAddresses = if (addresses.isNotEmpty()) addresses else listOf(DEFAULT_FALLBACK_ADDRESS)
         val selectedAddress = effectiveAddresses.firstOrNull { it.id == local.selectedAddressId }
             ?: effectiveAddresses.firstOrNull { it.isDefault }
@@ -144,9 +147,13 @@ class CartViewModel @Inject constructor(
             ?: store?.id
             ?: "store_bun_rieu_co_ba"
 
-        val activeVouchers = vouchers.filter { it.isActive }
+        val activeVouchers = vouchers.filter { v ->
+            v.isActive && (v.usageLimit <= 0 || v.usedCount < v.usageLimit)
+        }
+        val rawSubtotal = lines.sumOf { it.lineTotal }
+        val candidateVoucherCode = local.selectedVoucherCode ?: claimedMap[activeStoreId]
         val selectedVoucher = activeVouchers.firstOrNull {
-            it.code.equals(local.selectedVoucherCode, ignoreCase = true)
+            it.code.equals(candidateVoucherCode, ignoreCase = true) && rawSubtotal >= it.minOrder
         }
 
         val pricedInputs = lines.map { line ->
@@ -301,12 +308,15 @@ class CartViewModel @Inject constructor(
     }
 
     fun toggleVoucher(code: String) {
-        _localState.update { current ->
-            if (current.selectedVoucherCode.equals(code, ignoreCase = true)) {
-                current.copy(selectedVoucherCode = null, toastMessage = "Đã bỏ áp dụng voucher")
-            } else {
-                current.copy(selectedVoucherCode = code, toastMessage = "Đã áp dụng mã giảm giá $code")
-            }
+        val activeStoreId = uiState.value.storeId
+        val isCurrentlySelected = uiState.value.selectedVoucher?.code.equals(code, ignoreCase = true) ||
+            _localState.value.selectedVoucherCode.equals(code, ignoreCase = true)
+        if (isCurrentlySelected) {
+            ClaimedVoucherHolder.clearForStore(activeStoreId)
+            _localState.update { it.copy(selectedVoucherCode = null, toastMessage = "Đã bỏ áp dụng voucher") }
+        } else {
+            ClaimedVoucherHolder.set(activeStoreId, code)
+            _localState.update { it.copy(selectedVoucherCode = code, toastMessage = "Đã áp dụng mã giảm giá $code") }
         }
     }
 
@@ -350,6 +360,8 @@ class CartViewModel @Inject constructor(
             when (result) {
                 is AppResult.Success -> {
                     cartRepository.clear()
+                    ClaimedVoucherHolder.clearForStore(state.storeId)
+                    _localState.update { it.copy(selectedVoucherCode = null) }
                     onSuccess(result.data)
                 }
                 is AppResult.Error -> {
