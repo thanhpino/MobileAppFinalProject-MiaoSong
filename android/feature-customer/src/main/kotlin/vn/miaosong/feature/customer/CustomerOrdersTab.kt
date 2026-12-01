@@ -148,11 +148,19 @@ class CustomerOrdersViewModel @Inject constructor(
         feedbackState.value = null
     }
 
-    /** Tái mua hàng 1 chạm: đổ lại toàn bộ món + Size + Topping + ghi chú vào giỏ hàng Room */
-    fun reorder(order: Order) {
+    /** Tái mua hàng 1 chạm: đổ lại toàn bộ món + Size + Topping + ghi chú với số lượng mới vào giỏ hàng Room */
+    fun reorder(
+        order: Order,
+        updatedQuantities: Map<Int, Int>? = null,
+        onCompleted: () -> Unit = {},
+    ) {
         viewModelScope.launch {
             cartRepository.clear()
-            order.items.forEach { snap ->
+            var totalAdded = 0
+            order.items.forEachIndexed { index, snap ->
+                val qty = updatedQuantities?.get(index) ?: snap.quantity
+                if (qty <= 0) return@forEachIndexed
+                totalAdded += qty
                 val key = snap.lineKey.ifBlank {
                     CartLineKey.compute(
                         menuItemId = snap.menuItemId,
@@ -173,11 +181,12 @@ class CustomerOrdersViewModel @Inject constructor(
                         toppingOptionIds = snap.toppingOptionIds,
                         toppingNames = snap.toppingNames,
                         note = snap.note,
-                        quantity = snap.quantity,
+                        quantity = qty,
                     ),
                 )
             }
-            feedbackState.value = "Đã thêm lại ${order.items.sumOf { it.quantity }} món từ đơn #${order.code} vào giỏ hàng!"
+            feedbackState.value = "Đã thêm lại $totalAdded món từ đơn #${order.code} vào giỏ hàng!"
+            onCompleted()
         }
     }
 
@@ -396,7 +405,6 @@ fun CustomerOrdersTab(
                     onSelectStar = { star -> reviewingTarget = order to star },
                     onViewDetail = { onOpenOrderDetail(order) },
                     onReorderClick = {
-                        viewModel.reorder(order)
                         reorderingOrder = order
                     },
                 )
@@ -425,9 +433,15 @@ fun CustomerOrdersTab(
         ReorderQuickReviewDialog(
             order = target,
             onDismiss = { reorderingOrder = null },
-            onProceed = { updatedMethod ->
+            onProceed = { updatedQuantities, updatedMethod ->
                 reorderingOrder = null
-                onNavigateToCheckout(target.copy(payment = target.payment.copy(method = updatedMethod)))
+                viewModel.reorder(
+                    order = target,
+                    updatedQuantities = updatedQuantities,
+                    onCompleted = {
+                        onNavigateToCheckout(target.copy(payment = target.payment.copy(method = updatedMethod)))
+                    },
+                )
             },
         )
     }
@@ -906,15 +920,17 @@ private fun ReviewOrderDialog(
 private fun ReorderQuickReviewDialog(
     order: Order,
     onDismiss: () -> Unit,
-    onProceed: (PaymentMethod) -> Unit,
+    onProceed: (Map<Int, Int>, PaymentMethod) -> Unit,
 ) {
-    var selectedMethod by remember { mutableStateOf(order.payment.method) }
-    var quantities by remember { mutableStateOf(order.items.associate { it.lineKey to it.quantity }) }
-
-    val updatedSubtotal = order.items.sumOf { snap ->
-        val qty = quantities[snap.lineKey] ?: 0
-        snap.unitPrice * qty
+    var selectedMethod by remember(order.id) { mutableStateOf(order.payment.method) }
+    var quantities by remember(order.id) {
+        mutableStateOf(order.items.indices.associateWith { idx -> order.items[idx].quantity })
     }
+
+    val updatedSubtotal = order.items.mapIndexed { idx, snap ->
+        val qty = quantities[idx] ?: 0
+        snap.unitPrice * qty
+    }.sum()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -939,8 +955,8 @@ private fun ReorderQuickReviewDialog(
                     color = MiaoColors.OnSurfaceVariant,
                 )
 
-                order.items.forEach { snap ->
-                    val qty = quantities[snap.lineKey] ?: 0
+                order.items.forEachIndexed { idx, snap ->
+                    val qty = quantities[idx] ?: 0
                     val opts = buildList {
                         if (snap.sizeName.isNotBlank()) add(snap.sizeName)
                         if (snap.toppingNames.isNotEmpty()) add(snap.toppingNames.joinToString(", "))
@@ -982,7 +998,7 @@ private fun ReorderQuickReviewDialog(
                                     shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(1.dp, MiaoColors.OutlineVariant),
                                     modifier = Modifier.clickable {
-                                        quantities = quantities + (snap.lineKey to (qty - 1).coerceAtLeast(0))
+                                        quantities = quantities + (idx to (qty - 1).coerceAtLeast(0))
                                     },
                                 ) {
                                     Text("−", modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp), fontWeight = FontWeight.Bold)
@@ -992,7 +1008,7 @@ private fun ReorderQuickReviewDialog(
                                     color = MiaoColors.BrandOrange,
                                     shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.clickable {
-                                        quantities = quantities + (snap.lineKey to (qty + 1))
+                                        quantities = quantities + (idx to (qty + 1))
                                     },
                                 ) {
                                     Text("+", color = Color.White, modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp), fontWeight = FontWeight.Bold)
@@ -1040,7 +1056,7 @@ private fun ReorderQuickReviewDialog(
         confirmButton = {
             TextButton(
                 enabled = updatedSubtotal > 0L,
-                onClick = { onProceed(selectedMethod) },
+                onClick = { onProceed(quantities, selectedMethod) },
             ) { Text("Tiếp tục đặt hàng", color = MiaoColors.BrandOrange, fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Đóng") } },
