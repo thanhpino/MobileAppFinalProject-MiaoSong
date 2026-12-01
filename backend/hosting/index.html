@@ -113,7 +113,7 @@
     const path = window.location.pathname;
     if (path.startsWith('/s/')) {
       const slug = path.replace('/s/', '');
-      btn.href = 'miaosong://store/' + encodeURIComponent(slug);
+      btn.href = 'miaosong://s/' + encodeURIComponent(slug);
     }
     const isAndroid = /Android/i.test(navigator.userAgent);
     btn.addEventListener('click', function (e) {
