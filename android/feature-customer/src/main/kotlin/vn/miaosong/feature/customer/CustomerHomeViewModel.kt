@@ -181,26 +181,22 @@ class CustomerHomeViewModel @Inject constructor(
             )
         }
 
-        val promoNotifs = listOf(
-            NotificationItem(
-                id = "promo_coba25",
-                title = "🎁 Ưu đãi bạn mới COBA25",
-                body = "Tặng mã giảm 25.000đ cho đơn hàng từ 60.000đ khi đặt món tại MiaoSong!",
-                timestampEpochMs = System.currentTimeMillis() - 3600_000L,
-                type = NotificationType.PROMOTION,
-                isRead = readIds.contains("promo_coba25"),
-            ),
-            NotificationItem(
-                id = "promo_lalamove",
-                title = "⚡ Cam kết giao nhanh 20 phút",
-                body = "Giao hàng thần tốc cùng đối tác Lalamove. Trễ giờ đền ngay 50.000đ!",
-                timestampEpochMs = System.currentTimeMillis() - 7200_000L,
-                type = NotificationType.SYSTEM,
-                isRead = readIds.contains("promo_lalamove"),
-            ),
-        )
+        val welcomeNotifs = if (orderNotifs.isEmpty()) {
+            listOf(
+                NotificationItem(
+                    id = "welcome_miaosong",
+                    title = "🐾 Chào mừng đến với MiaoSong",
+                    body = "Đặt món trực tiếp từ quán quen, lưu mã ưu đãi ngay trong trang quán và theo dõi giao hàng trực tiếp!",
+                    timestampEpochMs = System.currentTimeMillis() - 3600_000L,
+                    type = NotificationType.SYSTEM,
+                    isRead = readIds.contains("welcome_miaosong"),
+                ),
+            )
+        } else {
+            emptyList()
+        }
 
-        val allNotifs = (orderNotifs + promoNotifs).sortedByDescending { it.timestampEpochMs }
+        val allNotifs = (orderNotifs + welcomeNotifs).sortedByDescending { it.timestampEpochMs }
         val unreadCount = allNotifs.count { !it.isRead }
 
         OrderNotifPromoState(
@@ -332,8 +328,8 @@ class CustomerHomeViewModel @Inject constructor(
     }
 
     fun claimPromoVoucher() {
-        _hasClaimedPromo.value = true
-        _toastFeedback.value = "🎉 Đã nhận mã ưu đãi MIAOSONG50 (Trễ đền 50.000đ)! Đã lưu vào ví voucher"
+        _activeFilter.value = StoreSortFilter.TOP_RATED
+        _toastFeedback.value = "🐾 Đã lọc quán nổi bật — vào từng quán để lưu mã giảm giá thật!"
     }
 
     fun dismissToastFeedback() {
@@ -407,7 +403,7 @@ class CustomerHomeViewModel @Inject constructor(
             "Tráng miệng" -> lower.contains("che") || lower.contains("kem") || lower.contains("cake") || lower.contains("banh")
             "Cà phê" -> lower.contains("ca phe") || lower.contains("coffee") || lower.contains("espresso")
             "Giao nhanh" -> true
-            "Deal 50%" -> ratingAvg >= 4.8 || slug.contains("rieu") || slug.contains("ba")
+            "Nổi bật", "Deal 50%" -> ratingAvg >= 4.8 || slug.contains("rieu") || slug.contains("ba")
             else -> true
         }
     }

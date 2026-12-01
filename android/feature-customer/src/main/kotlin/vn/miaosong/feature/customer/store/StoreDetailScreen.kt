@@ -410,10 +410,10 @@ private fun StoreDetailTopHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                // Bên trái: Nút Back + Mascot MiaoSong + Badge "Quán Tuyển Chọn"
+                // Bên trái: Nút Back + Mascot MiaoSong
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     IconButton(
                         onClick = onBack,
@@ -432,19 +432,6 @@ private fun StoreDetailTopHeader(
                         animated = false,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)),
                     )
-
-                    Surface(
-                        color = Color(0xFFFFEADF),
-                        shape = RoundedCornerShape(999.dp),
-                    ) {
-                        Text(
-                            text = "Quán Tuyển Chọn",
-                            color = MiaoColors.BrandOrange,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                        )
-                    }
                 }
 
                 // Bên phải: Nút Tìm kiếm món · Yêu thích · Chia sẻ
@@ -735,7 +722,7 @@ private fun StoreProfileMasterCard(
                     }
                 }
 
-                // ETA & Khoảng cách
+                // Thời gian giao ước tính
                 Surface(
                     color = Color(0xFFE6FAF8),
                     shape = RoundedCornerShape(999.dp),
@@ -752,7 +739,7 @@ private fun StoreProfileMasterCard(
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = "15 phút • 850m",
+                            text = "Giao 15–20 phút",
                             color = MiaoColors.SecondaryTeal,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -760,7 +747,7 @@ private fun StoreProfileMasterCard(
                     }
                 }
 
-                // Freeship / Giao hàng
+                // Đối tác giao vận thực tế của quán
                 Surface(
                     color = Color(0xFFFFF2E6),
                     shape = RoundedCornerShape(999.dp),
@@ -777,7 +764,7 @@ private fun StoreProfileMasterCard(
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = "Freeship đơn 50k",
+                            text = if (store?.deliveryProvider?.name == "LALAMOVE") "Giao Lalamove" else "Đặt trực tiếp D2C",
                             color = MiaoColors.BrandOrange,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -786,8 +773,15 @@ private fun StoreProfileMasterCard(
                 }
             }
 
-            // Trạng thái mở cửa
-            val isOpen = store?.schedule?.manualStatus != ManualStoreStatus.CLOSED
+            // Trạng thái mở cửa & giờ hoạt động thật từ Firestore
+            val manualStatus = store?.schedule?.manualStatus ?: ManualStoreStatus.OPEN
+            val todaySlots = store?.schedule?.weeklySchedule?.values?.firstOrNull { it.isNotEmpty() }
+            val hoursText = todaySlots?.firstOrNull()?.let { " (${it.open} - ${it.close})" }.orEmpty()
+            val (statusColor, statusLabel) = when (manualStatus) {
+                ManualStoreStatus.OPEN -> MiaoColors.SecondaryTeal to "Đang mở cửa$hoursText"
+                ManualStoreStatus.BUSY -> Color(0xFFD97706) to "Quán đang tạm bận"
+                ManualStoreStatus.CLOSED -> MiaoColors.Error to "Tạm ngưng phục vụ"
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -796,11 +790,11 @@ private fun StoreProfileMasterCard(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(if (isOpen) MiaoColors.SecondaryTeal else MiaoColors.Error),
+                        .background(statusColor),
                 )
                 Text(
-                    text = if (isOpen) "Đang mở cửa (06:00 - 22:00)" else "Tạm ngưng phục vụ",
-                    color = if (isOpen) MiaoColors.SecondaryTeal else MiaoColors.Error,
+                    text = statusLabel,
+                    color = statusColor,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -1106,25 +1100,12 @@ private fun MenuItemCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = formatVnd(item.basePrice),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (isAvailable) MiaoColors.BrandOrange else MiaoColors.OnSurfaceVariant.copy(alpha = 0.55f),
-                        )
-                        if (item.name.contains("Đặc Biệt")) {
-                            Text(
-                                text = formatVnd(item.basePrice + 10_000L),
-                                fontSize = 11.5.sp,
-                                color = MiaoColors.OnSurfaceVariant.copy(alpha = if (isAvailable) 0.6f else 0.35f),
-                                textDecoration = TextDecoration.LineThrough,
-                            )
-                        }
-                    }
+                    Text(
+                        text = formatVnd(item.basePrice),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isAvailable) MiaoColors.BrandOrange else MiaoColors.OnSurfaceVariant.copy(alpha = 0.55f),
+                    )
 
                     Surface(
                         color = if (isAvailable) MiaoColors.BrandOrange else Color(0xFFE0E0E0),
@@ -1179,24 +1160,6 @@ private fun MenuItemCard(
                     )
                 } else {
                     Text(text = "🍜", fontSize = 34.sp)
-                }
-
-                if (item.name.contains("Đặc Biệt")) {
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.75f),
-                        shape = RoundedCornerShape(4.dp),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(4.dp),
-                    ) {
-                        Text(
-                            text = "-15%",
-                            color = Color.White,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                        )
-                    }
                 }
             }
         }
