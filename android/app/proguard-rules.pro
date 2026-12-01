@@ -32,3 +32,13 @@
 # Firebase / Firestore / Hilt
 -keep class com.google.firebase.** { *; }
 -dontwarn com.google.firebase.**
+
+# Firestore POJO mapper (DocumentSnapshot.toObject) cần giữ tên lớp, constructor không đối số & getter/setter của các DTO.
+# Thiếu rule này R8 đổi tên/xoá constructor -> crash "Class D4.a does not define a no-argument constructor".
+-keep class vn.miaosong.**.*Dto { *; }
+-keepclassmembers class vn.miaosong.** {
+    @com.google.firebase.firestore.PropertyName <fields>;
+    @com.google.firebase.firestore.PropertyName <methods>;
+    @com.google.firebase.firestore.DocumentId <fields>;
+    @com.google.firebase.firestore.DocumentId <methods>;
+}
