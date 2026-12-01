@@ -366,18 +366,6 @@ fun LoginSignUpContent(
                 }
             }
 
-            // 🍜 Divider phân cách ẩm thực
-            MiaoCulinaryDivider()
-
-            // 🌐 Hệ sinh thái Đăng nhập Mạng xã hội: Google & Facebook
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                GoogleSignInButton(onClick = onGoogleClick)
-                FacebookSignInButton(onClick = onFacebookClick)
-            }
-
             Spacer(modifier = Modifier.height(24.dp))
 
             // 📜 Footer tuân thủ & Điều khoản dịch vụ
