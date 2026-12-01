@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -90,6 +91,8 @@ import vn.miaosong.core.designsystem.theme.MiaoColors
 import vn.miaosong.core.model.ManualStoreStatus
 import vn.miaosong.core.model.MenuItem
 import vn.miaosong.core.model.Store
+import vn.miaosong.core.model.Voucher
+import vn.miaosong.core.model.VoucherType
 
 private const val DEFAULT_HERO_IMAGE =
     "https://lh3.googleusercontent.com/aida-public/AB6AXuA8HcjR4YESHf09oz8JajH3H0Q4PT5dHYWuHyj-vq6lt4IltzZCt8rjKPCPf47LUM5XUZifmL6VSFrHuBAOAAPjsNhKu-pho2vJEfER8lp3NV5nOO9SyGwVpZ4P9WKogjifPA3Ict7wmkildcHEVzeuSRvMdqzGYBnoXwxcUwUyaD2anJdwBEbKWWYw73cliKrZOZ-fd5da9PinCvDK0Nqu8EPM3UhdAnz1P9ZGd9A"
@@ -190,14 +193,34 @@ fun StoreDetailScreen(
                     )
                 }
 
-                // 3. Special Voucher Banner Card
-                item {
-                    Box(modifier = Modifier.offset(y = (-36).dp)) {
-                        StoreVoucherBannerCard(
-                            isClaimed = uiState.isVoucherClaimed,
-                            onClaim = { viewModel.claimVoucher("COBA25") },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
+                // 3. Danh sách Voucher thật đang hoạt động của quán (Firestore realtime)
+                if (uiState.vouchers.isNotEmpty()) {
+                    item {
+                        Box(modifier = Modifier.offset(y = (-36).dp)) {
+                            if (uiState.vouchers.size == 1) {
+                                val v = uiState.vouchers.first()
+                                StoreVoucherBannerCard(
+                                    voucher = v,
+                                    isClaimed = uiState.claimedVoucherCode.equals(v.code, ignoreCase = true),
+                                    onClaim = { viewModel.claimVoucher(v.code) },
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                )
+                            } else {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    items(uiState.vouchers, key = { it.id.ifBlank { it.code } }) { v ->
+                                        StoreVoucherBannerCard(
+                                            voucher = v,
+                                            isClaimed = uiState.claimedVoucherCode.equals(v.code, ignoreCase = true),
+                                            onClaim = { viewModel.claimVoucher(v.code) },
+                                            modifier = Modifier.width(308.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -788,10 +811,24 @@ private fun StoreProfileMasterCard(
 
 @Composable
 private fun StoreVoucherBannerCard(
+    voucher: Voucher,
     isClaimed: Boolean,
     onClaim: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val discountLabel = if (voucher.type == VoucherType.PERCENT) {
+        val cap = voucher.maxDiscount?.takeIf { it > 0L }?.let { " (tối đa ${formatShortVnd(it)})" }.orEmpty()
+        "GIẢM ${voucher.value}%$cap"
+    } else {
+        "GIẢM ${formatVnd(voucher.value)}"
+    }
+    val minOrderLabel = if (voucher.minOrder > 0L) "Đơn từ ${formatShortVnd(voucher.minOrder)}" else "Mọi đơn hàng"
+    val remainLabel = if (voucher.usageLimit > 0) {
+        " • Còn ${(voucher.usageLimit - voucher.usedCount).coerceAtLeast(0)} lượt"
+    } else {
+        " • Đang áp dụng"
+    }
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -840,10 +877,13 @@ private fun StoreVoucherBannerCard(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "GIẢM 25.000đ",
-                                fontSize = 13.5.sp,
+                                text = discountLabel,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MiaoColors.BrandOrangeDark,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
@@ -851,19 +891,21 @@ private fun StoreVoucherBannerCard(
                                 shape = RoundedCornerShape(4.dp),
                             ) {
                                 Text(
-                                    text = "COBA25",
+                                    text = voucher.code,
                                     color = Color.White,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
                                 )
                             }
                         }
                         Text(
-                            text = "Áp dụng cho đơn từ 60k • HSD hôm nay",
+                            text = "$minOrderLabel$remainLabel",
                             fontSize = 11.5.sp,
                             color = MiaoColors.OnSurfaceVariant,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -877,7 +919,7 @@ private fun StoreVoucherBannerCard(
                         containerColor = if (isClaimed) MiaoColors.SecondaryTeal else MiaoColors.BrandOrange,
                         contentColor = Color.White,
                     ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     if (isClaimed) {
                         Icon(
@@ -893,6 +935,14 @@ private fun StoreVoucherBannerCard(
                 }
             }
         }
+    }
+}
+
+private fun formatShortVnd(amount: Long): String {
+    return if (amount >= 1_000L && amount % 1_000L == 0L) {
+        "${amount / 1_000L}k"
+    } else {
+        formatVnd(amount)
     }
 }
 
