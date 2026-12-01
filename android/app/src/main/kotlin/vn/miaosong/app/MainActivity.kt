@@ -82,8 +82,8 @@ class MainActivity : ComponentActivity() {
             uri.scheme == "https" && segments.size >= 2 && segments[0] == "s" -> {
                 deepLinkStoreSlug.value = segments[1].trim().takeIf { it.isNotEmpty() }
             }
-            // miaosong://s/{slug}
-            uri.scheme == "miaosong" && uri.host == "s" -> {
+            // miaosong://s/{slug} hoặc miaosong://store/{slug}
+            uri.scheme == "miaosong" && (uri.host == "s" || uri.host == "store") -> {
                 deepLinkStoreSlug.value = segments.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
             }
             // https://miaosong-pro.web.app/pay/return?orderId=... hoặc miaosong://pay/return?orderId=...
@@ -142,10 +142,14 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(pendingStoreSlug) {
                     val slug = pendingStoreSlug ?: return@LaunchedEffect
                     val matchedStoreId = runCatching {
-                        storeRepository.observeStores().first().firstOrNull { store ->
-                            store.slug.equals(slug, ignoreCase = true) ||
-                                store.id.equals(slug, ignoreCase = true)
-                        }?.id
+                        kotlinx.coroutines.withTimeoutOrNull(4000L) {
+                            storeRepository.observeStores()
+                                .first { it.isNotEmpty() }
+                                .firstOrNull { store ->
+                                    store.slug.equals(slug, ignoreCase = true) ||
+                                        store.id.equals(slug, ignoreCase = true)
+                                }?.id
+                        }
                     }.getOrNull() ?: slug
                     activeRole = UserRole.CUSTOMER
                     showProfileScreen = false
@@ -174,7 +178,9 @@ class MainActivity : ComponentActivity() {
                     authRepository.observeCurrentUser().collect { user ->
                         if (user != null) {
                             accountRole = user.role
-                            activeRole = user.role
+                            if (selectedStoreId == null && deepLinkStoreSlug.value == null && !showOrderTracking) {
+                                activeRole = user.role
+                            }
                             showAuthScreen = false
                             MiaoMessagingService.updateActiveSession(this@MainActivity, user.uid, user.role.name)
                             MiaoMessagingService.syncCurrentToken()

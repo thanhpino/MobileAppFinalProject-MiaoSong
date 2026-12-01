@@ -101,7 +101,7 @@ private const val DEFAULT_STORE_AVATAR =
  * - Store Info Card: Logo quán, tên quán, địa chỉ, badge "Đơn tách dòng tự động"
  * - Cart Items List: Mỗi phần ăn có nhãn Tô #1, Tô #2... kèm badge ghi chú riêng, nút xóa, stepper độc lập
  * - Nút "＋ Thêm món"
- * - Thẻ Ưu đãi & Voucher (áp mã COBA25 giảm 25.000đ)
+ * - Thẻ Ưu đãi & Voucher thật từ Firestore của quán
  * - Thẻ Địa chỉ nhận hàng & Phương thức thanh toán (COD / ZaloPay)
  * - Bảng kê chi tiết thanh toán (Tạm tính, Phí ship, Giảm giá, Tổng thanh toán)
  * - Fixed Bottom Checkout Bar: Nút "Đặt món" to pill cam
@@ -792,90 +792,6 @@ private fun StoreVouchersSection(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun VoucherAppliedCard(
-    voucher: Voucher?,
-    onToggleVoucher: () -> Unit,
-) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = BorderStroke(1.dp, MiaoColors.BrandOrange.copy(alpha = 0.08f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                Surface(
-                    color = Color(0xFFFFDBCD),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.ConfirmationNumber,
-                            contentDescription = null,
-                            tint = MiaoColors.BrandOrange,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = "COBA25",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MiaoColors.OnSurface,
-                        )
-                        if (voucher != null) {
-                            Surface(
-                                color = Color(0xFFE6FAF8),
-                                shape = RoundedCornerShape(4.dp),
-                            ) {
-                                Text(
-                                    text = "Đã áp dụng",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MiaoColors.SecondaryTeal,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        text = "Giảm 25.000đ cho đơn từ 60k",
-                        fontSize = 11.5.sp,
-                        color = MiaoColors.OnSurfaceVariant,
-                    )
-                }
-            }
-
-            Text(
-                text = if (voucher != null) "Đổi mã" else "Áp dụng",
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = MiaoColors.BrandOrange,
-                modifier = Modifier.clickable { onToggleVoucher() },
-            )
         }
     }
 }
