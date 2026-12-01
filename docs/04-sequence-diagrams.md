@@ -33,8 +33,8 @@ sequenceDiagram
     participant AUTH as Firebase Auth
     participant CF as Cloud Functions
     participant FS as Firestore
-    U->>APP: Bấm "Đăng nhập với Google"
-    APP->>AUTH: signInWithCredential(googleIdToken)
+    U->>APP: Nhập Email/mật khẩu và bấm "Đăng nhập"
+    APP->>AUTH: signInWithEmailAndPassword(email, password)
     AUTH-->>APP: FirebaseUser
     alt Lần đầu đăng nhập
         AUTH->>CF: trigger onUserCreated
