@@ -308,6 +308,7 @@ fun CustomerHomeScreen(
         if (selectedTab == 1) {
             CustomerOrdersTab(
                 onOpenOrderDetail = { order -> onOpenOrderTracking(order.id) },
+                onNavigateToCheckout = { onOpenCart() },
                 modifier = Modifier.padding(innerPadding),
             )
         } else {
