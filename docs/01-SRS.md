@@ -235,7 +235,7 @@ Android 8.0 (API 26) trở lên, targetSdk 36; cần Internet; phân phối qua 
 ### 5.2 Khách hàng & đặt hàng
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
-| FR-AUTH-01 | Đăng nhập Google hoặc Email/mật khẩu; bắt buộc cập nhật SĐT trước khi đặt đơn đầu tiên | Must |
+| FR-AUTH-01 | Đăng nhập Email/mật khẩu; bắt buộc cập nhật SĐT trước khi đặt đơn đầu tiên | Must |
 | FR-ADDR-01 | Thêm/sửa/xóa địa chỉ với autocomplete, ghim vị trí trên bản đồ, đặt mặc định | Must |
 | FR-STORE-01 | Hiển thị danh sách quán đối tác, trạng thái mở/bận/đóng, điểm đánh giá | Must |
 | FR-STORE-02 | Mở thẳng trang quán qua deep link `https://miaosong-pro.web.app/s/{slug}` hoặc `miaosong://s/{slug}` | Should |
